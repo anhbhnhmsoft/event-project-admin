@@ -709,7 +709,7 @@ class AuthService
                 ->first();
 
             $ticketCode = $finalHistory->ticket_code;
-            $seatName = $finalHistory->eventSeat->name ?? '';
+            $seatName = $finalHistory->seat->seat_code ?? '';
 
             $finalMessage = $this->generateFinalMessage(
                 !$userExists,

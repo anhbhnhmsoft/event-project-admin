@@ -1,6 +1,7 @@
 import  {Expo} from "expo-server-sdk";
+import {nodeConfig} from "../config.js";
 export default async function sendNotification(common_payload, batch){
-    const expo = new Expo();
+    const expo = new Expo({ accessToken: nodeConfig.EXPO_ACCESS_TOKEN });
     const expoMessages = [];
     // Mảng ánh xạ để lưu trữ mối quan hệ giữa index của expoMessages và notification_id
     const messageInfo = [];

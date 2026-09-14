@@ -413,7 +413,7 @@ class EventSeatService
             return false;
         }
 
-        if (now()->gt($event->start_time)) {
+        if (now()->gt($event->end_time)) {
             return false;
         }
 

@@ -135,10 +135,10 @@
                     <!-- Schedule Grid -->
                     <div class="overflow-y-auto max-h-[calc(100vh-280px)] pr-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 content-start scrollbar-thin scrollbar-thumb-indigo-500/30">
 
-                        @forelse($event->schedules()->orderBy('start_time')->get() as $schedule)
+                        @forelse($event->schedules()->with('documents.files')->orderBy('start_time')->get() as $schedule)
 
                         @php
-                        $files = $schedule->files ?? collect();
+                        $files = $schedule->documents->flatMap(fn($doc) => $doc->files);
                         // payload for modal (sanitized)
                         $payload = [
                         'title' => $schedule->title,
