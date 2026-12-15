@@ -546,23 +546,9 @@ class AuthService
                 ];
             }
 
-            // Tìm vé của user cho sự kiện này
-            $history = EventUserHistory::query()
-                ->where('user_id', $user->id)
-                ->where('event_id', $data['event_id'])
-                ->first();
-
-            if (!$history) {
-                return [
-                    'status' => false,
-                    'title' => __('event.messages.ticket_not_found_title'),
-                    'message' => __('event.messages.ticket_not_found_message'),
-                ];
-            }
-
             // Kiểm tra trạng thái sự kiện
             $event = Event::find($data['event_id']);
-            if ($event->status !== EventStatus::ACTIVE->value) {
+            if (!$event || $event->status !== EventStatus::ACTIVE->value) {
                 return [
                     'status' => false,
                     'title' => __('event.messages.event_not_started_title'),
@@ -570,10 +556,34 @@ class AuthService
                 ];
             }
 
-            // Cập nhật trạng thái check-in
-            $history->update([
-                'status' => EventUserHistoryStatus::PARTICIPATED->value,
-            ]);
+            // Tìm vé của user cho sự kiện này
+            $history = EventUserHistory::query()
+                ->where('user_id', $user->id)
+                ->where('event_id', $data['event_id'])
+                ->first();
+
+            if (!$history) {
+                if (!($event->free_to_join ?? false)) {
+                    return [
+                        'status' => false,
+                        'title' => __('event.messages.ticket_not_found_title'),
+                        'message' => __('event.messages.ticket_not_found_message'),
+                    ];
+                }
+
+                // Tự động tạo vé cho sự kiện miễn phí và check-in luôn
+                $history = EventUserHistory::create([
+                    'user_id' => $user->id,
+                    'event_id' => $data['event_id'],
+                    'ticket_code' => strtoupper(substr(md5($user->id . '-' . $data['event_id'] . '-' . microtime(true)), 0, 8)),
+                    'status' => EventUserHistoryStatus::PARTICIPATED->value,
+                ]);
+            } else {
+                // Cập nhật trạng thái check-in
+                $history->update([
+                    'status' => EventUserHistoryStatus::PARTICIPATED->value,
+                ]);
+            }
 
             $history->load('seat');
 
