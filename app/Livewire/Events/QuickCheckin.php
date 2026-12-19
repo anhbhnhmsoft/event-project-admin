@@ -80,6 +80,11 @@ class QuickCheckin extends Component
 
     public function mount()
     {
+        // Không có token (mở link không qua mã QR) thì không có sự kiện để hiển thị
+        if (!$this->token) {
+            abort(404);
+        }
+
         if ($this->token) {
             try {
                 $payload = json_decode(Crypt::decryptString($this->token), true);
