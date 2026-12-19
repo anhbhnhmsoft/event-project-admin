@@ -534,30 +534,36 @@ class AuthService
 
     public function quickCheckin(array $data): array
     {
-        DB::beginTransaction();
         try {
+            $matchContact = function ($query) use ($data) {
+                if (!empty($data['email'])) {
+                    $query->where('email', $data['email']);
+                }
+                if (!empty($data['phone'])) {
+                    if (!empty($data['email'])) {
+                        $query->orWhere('phone', $data['phone']);
+                    } else {
+                        $query->where('phone', $data['phone']);
+                    }
+                }
+            };
+
             // Tìm user theo email hoặc phone và organizer
             $user = User::query()
                 ->where('organizer_id', $data['organizer_id'])
-                ->where(function ($query) use ($data) {
-                    if (!empty($data['email'])) {
-                        $query->where('email', $data['email']);
-                    }
-                    if (!empty($data['phone'])) {
-                        if (!empty($data['email'])) {
-                            $query->orWhere('phone', $data['phone']);
-                        } else {
-                            $query->where('phone', $data['phone']);
-                        }
-                    }
-                })
+                ->where($matchContact)
                 ->first();
 
             if (!$user) {
+                $existsInOtherOrg = User::query()->where($matchContact)->exists();
                 return [
                     'status' => false,
-                    'title' => __('event.messages.account_not_found_title'),
-                    'message' => __('event.messages.account_not_found_message'),
+                    'title' => __($existsInOtherOrg
+                        ? 'event.messages.account_wrong_organizer_title'
+                        : 'event.messages.account_not_found_title'),
+                    'message' => __($existsInOtherOrg
+                        ? 'event.messages.account_wrong_organizer_message'
+                        : 'event.messages.account_not_found_message'),
                 ];
             }
 
@@ -577,15 +583,18 @@ class AuthService
                 ->where('event_id', $data['event_id'])
                 ->first();
 
-            if (!$history) {
-                if (!($event->free_to_join ?? false)) {
-                    return [
-                        'status' => false,
-                        'title' => __('event.messages.ticket_not_found_title'),
-                        'message' => __('event.messages.ticket_not_found_message'),
-                    ];
-                }
+            if (!$history && !($event->free_to_join ?? false)) {
+                return [
+                    'status' => false,
+                    'title' => __('event.messages.ticket_not_found_title'),
+                    'message' => __('event.messages.ticket_not_found_message'),
+                ];
+            }
 
+            // Chỉ mở transaction khi bắt đầu ghi dữ liệu, để các nhánh lỗi phía trên không để transaction treo
+            DB::beginTransaction();
+
+            if (!$history) {
                 // Tự động tạo vé cho sự kiện miễn phí và check-in luôn
                 $history = EventUserHistory::create([
                     'user_id' => $user->id,
@@ -844,12 +853,12 @@ class AuthService
             'phone' => $phone,
             'type' => $type,
             'organizer_id' => $organizerId,
-            'otp' => $otp,
         ]);
 
-        // Send via Zalo
+        // Send via Zalo. Mọi tổ chức dùng chung 1 OA Zalo, và chỉ tổ chức mặc định (#1)
+        // có token được cron zalo:refresh-token gia hạn, nên luôn gửi bằng cấu hình mặc định.
         $zaloService = app(ZaloService::class);
-        $result = $zaloService->sendOTP($phone, $otp, $purpose, $organizerId);
+        $result = $zaloService->sendOTP($phone, $otp, $purpose);
 
         if (!$result['success']) {
             return [

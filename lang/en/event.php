@@ -121,6 +121,8 @@ return [
         'checkin_success_message' => 'You have successfully checked in. Have a great experience!',
         'account_not_found_title' => 'Account Not Found',
         'account_not_found_message' => 'No account found with this information. Please check your email and phone number.',
+        'account_wrong_organizer_title' => 'Account Not in This Organization',
+        'account_wrong_organizer_message' => 'This email or phone number is registered under another organization. Please use an account belonging to this event\'s organization or register a new one.',
         'ticket_not_found_title' => 'Ticket Not Found',
         'ticket_not_found_message' => 'You have not registered for this event. Please register before checking in.',
         'event_not_started_title' => 'Event Not Started',

@@ -115,6 +115,8 @@ return [
         'checkin_success_message' => 'Bạn đã check-in thành công. Chúc bạn có trải nghiệm tuyệt vời!',
         'account_not_found_title' => 'Không tìm thấy tài khoản',
         'account_not_found_message' => 'Không tìm thấy tài khoản với thông tin này. Vui lòng kiểm tra lại email và số điện thoại.',
+        'account_wrong_organizer_title' => 'Tài khoản không thuộc tổ chức này',
+        'account_wrong_organizer_message' => 'Email hoặc số điện thoại này đã đăng ký ở tổ chức khác. Vui lòng dùng tài khoản thuộc đúng tổ chức sự kiện hoặc đăng ký mới.',
         'ticket_not_found_title' => 'Không tìm thấy vé',
         'ticket_not_found_message' => 'Bạn chưa đăng ký tham gia sự kiện này. Vui lòng đăng ký trước khi check-in.',
         'event_not_started_title' => 'Sự kiện chưa bắt đầu',
