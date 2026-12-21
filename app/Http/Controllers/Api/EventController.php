@@ -30,6 +30,10 @@ use App\Utils\Constants\EventUserHistoryStatus;
 use App\Utils\Helper;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use App\Models\EventScheduleDocumentFile;
+use App\Services\EventScreenService;
 use Illuminate\View\View;
 
 class EventController extends Controller
@@ -527,9 +531,47 @@ class EventController extends Controller
     public function eventScreen(Request $request, $id): View
     {
         $event = $this->eventService->getEventDetail($id);
+        if (!$event['status']) {
+            abort(404);
+        }
 
         return view('event.screen', [
             'event' => $event['event'],
+            'screen' => app(EventScreenService::class)->build($event['event']),
+        ]);
+    }
+
+    /**
+     * Phát file tài liệu (lưu ở disk private) cho màn hình trình chiếu.
+     * Route có chữ ký + hạn dùng (xem EventScreenService), chỉ cho tài liệu miễn phí của đúng sự kiện.
+     */
+    public function eventScreenFile(Request $request, $id, $fileId)
+    {
+        $file = EventScheduleDocumentFile::query()
+            ->with('eventScheduleDocument.eventSchedule')
+            ->find($fileId);
+
+        $document = $file?->eventScheduleDocument;
+        if (
+            !$document
+            || (string) $document->eventSchedule?->event_id !== (string) $id
+            || (float) ($document->price ?? 0) > 0
+        ) {
+            abort(404);
+        }
+
+        $path = str_replace('\\', '/', ltrim($file->file_path, '/'));
+        if (!Storage::disk('private')->exists($path)) {
+            abort(404);
+        }
+
+        return response()->file(Storage::disk('private')->path($path), [
+            'Content-Disposition' => HeaderUtils::makeDisposition(
+                HeaderUtils::DISPOSITION_INLINE,
+                $file->file_name,
+                Str::ascii($file->file_name) ?: 'file'
+            ),
+            'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 

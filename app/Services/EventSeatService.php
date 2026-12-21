@@ -124,12 +124,15 @@ class EventSeatService
         try {
             $seat = EventSeat::with('area')->findOrFail($seatId);
 
+            // Các nhánh báo lỗi phải rollBack, nếu không transaction của hàm này bị treo
             if ($seat->status === EventSeatStatus::BOOKED->value) {
+                DB::rollBack();
                 return ['status' => false, 'message' => __('event.validation.seat_already_booked')];
             }
 
             // Kiểm tra ghế thuộc sự kiện
             if ($seat->area->event_id !== $event->id) {
+                DB::rollBack();
                 return ['status' => false, 'message' => __('event.validation.seat_not_belong_to_event')];
             }
 

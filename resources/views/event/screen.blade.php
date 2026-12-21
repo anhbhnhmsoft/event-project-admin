@@ -51,7 +51,7 @@
                                 </div>
                                 <div class="text-left">
                                     <p class="text-xs text-blue-200/60 uppercase tracking-wider">Date</p>
-                                    <p class="text-white font-bold">{{ $event->day_represent }}</p>
+                                    <p class="text-white font-bold">{{ $screen['date'] }}</p>
                                 </div>
                             </div>
 
@@ -63,7 +63,7 @@
                                 </div>
                                 <div class="text-left">
                                     <p class="text-xs text-purple-200/60 uppercase tracking-wider">Time</p>
-                                    <p class="text-white font-bold">{{ $event->start_time }} - {{ $event->end_time }}</p>
+                                    <p class="text-white font-bold">{{ $screen['time'] }}</p>
                                 </div>
                             </div>
 
@@ -117,14 +117,12 @@
                 </div>
 
             </div>
-            <!-- Slide 2: Schedule -->
+            <!-- Slide 2: Timeline lịch trình -->
             <div class="swiper-slide relative flex items-center justify-center overflow-hidden">
                 <div class="absolute inset-0 bg-gradient-to-br from-[#0f172a] via-[#111827] to-[#1e1b4b] z-0"></div>
-                <div class="absolute inset-0 opacity-10 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] z-0"></div>
                 <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-500/10 rounded-full blur-3xl"></div>
 
-                <div class="relative z-10 max-w-7xl w-full mx-auto px-6 h-full flex flex-col justify-center py-12">
-                    <!-- Header Section -->
+                <div class="ms-schedule">
                     <div class="text-center mb-10">
                         <h2 class="text-4xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-200 via-white to-indigo-200 drop-shadow-sm mb-3">
                             {{ __('admin.events.schedule') }}
@@ -132,164 +130,94 @@
                         <div class="h-1 w-24 bg-gradient-to-r from-indigo-500 to-purple-500 mx-auto rounded-full"></div>
                     </div>
 
-                    <!-- Schedule Grid -->
-                    <div class="overflow-y-auto max-h-[calc(100vh-280px)] pr-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 content-start scrollbar-thin scrollbar-thumb-indigo-500/30">
-
-                        @forelse($event->schedules()->with('documents.files')->orderBy('start_time')->get() as $schedule)
-
-                        @php
-                        $files = $schedule->documents->flatMap(fn($doc) => $doc->files);
-                        // payload for modal (sanitized)
-                        $payload = [
-                        'title' => $schedule->title,
-                        'description' => strip_tags($schedule->description ?? ''),
-                        'speaker' => $schedule->speaker,
-                        'start_time' => $schedule->start_time,
-                        'end_time' => $schedule->end_time,
-                        'files' => $files->map(function($f){
-                        return [
-                        'name' => $f->file_name,
-                        'path' => asset('storage/' . $f->file_path),
-                        'ext' => $f->file_extension,
-                        ];
-                        })->values(),
-                        ];
-                        @endphp
-
-                        {{-- Make the whole card clickable to open modal --}}
-                        <div role="button" tabindex="0" class="js-schedule-card group relative cursor-pointer bg-gradient-to-br from-white/5 to-white/[0.02] hover:from-white/10 hover:to-white/5 border border-white/10 rounded-2xl p-5 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                            data-schedule='@json($payload)'>
-                            <!-- Time Badge -->
-                            <div class="mb-4">
-                                <div class="inline-flex items-center gap-2 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-400/30 rounded-xl px-4 py-2.5 group-hover:border-indigo-300/60">
-                                    <svg class="w-4 h-4 text-indigo-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                    <div class="text-left">
-                                        <div class="text-indigo-200 font-bold text-sm leading-none">
-                                            {{ $schedule->start_time }}
-                                        </div>
-                                        <div class="text-indigo-400 text-xs font-medium mt-0.5">
-                                            {{ $schedule->end_time }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Content -->
-                            <div class="flex-grow space-y-3">
-                                <h3 class="text-lg font-bold text-white group-hover:text-indigo-200 transition-colors leading-tight line-clamp-2">
-                                    {{ $schedule->title }}
-                                </h3>
-
-                                @if($schedule->description)
-                                <div class="text-gray-300 text-sm leading-relaxed line-clamp-3">
-                                    {!! strip_tags($schedule->description) !!}
-                                </div>
-                                @endif
-
-                                @if($schedule->speaker)
-                                <div class="flex items-center gap-2 pt-2">
-                                    <div class="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500/30 to-purple-500/30 flex items-center justify-center border border-indigo-400/30 flex-shrink-0">
-                                        <svg class="w-3.5 h-3.5 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <p class="text-xs text-indigo-400/60 uppercase tracking-wide leading-none">Speaker</p>
-                                        <p class="text-indigo-300 font-semibold text-sm truncate mt-0.5">
-                                            {{ $schedule->speaker }}
-                                        </p>
-                                    </div>
-                                </div>
+                    {{-- swiper-no-mousewheel: cuộn danh sách bằng chuột không làm chuyển slide --}}
+                    <div class="ms-timeline swiper-no-mousewheel">
+                        @forelse($screen['schedules'] as $schedule)
+                        <div class="ms-item">
+                            <div class="ms-time">
+                                <span class="ms-time-range">{{ $schedule['time'] }}</span>
+                                @if($schedule['date'] && $schedule['date'] !== $screen['date'])
+                                <span class="ms-time-date">{{ $schedule['date'] }}</span>
                                 @endif
                             </div>
-
-                            <!-- Files Section -->
-                            @php
-                            $fileCount = $files->count();
-                            @endphp
-
-                            @if($fileCount > 0)
-                            <div class="mt-4 pt-4 border-t border-white/10">
-                                <div class="flex items-center justify-between mb-2">
-                                    <div class="flex items-center gap-2">
-                                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a[...]
-                                        </svg>
-                                        <span class=" text-xs text-gray-400 font-medium">
-                                                {{ $fileCount }} {{ $fileCount === 1 ? 'file' : 'files' }}
-                                                </span>
-                                    </div>
-                                </div>
-
-                                <div class="space-y-1.5 max-h-24 overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
-                                    @foreach($files->take(3) as $file)
-                                    <a href="{{ asset('storage/' . $file->file_path) }}"
-                                        download="{{ $file->file_name }}"
-                                        class="flex items-center gap-2 p-2 rounded-lg bg-white/5 hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/30 transition-all duration-200 group/file">
-                                        <div class="w-7 h-7 rounded bg-gradient-to-br from-emerald-500/20 to-teal-500/20 flex items-center justify-center flex-shrink-0 border border-emerald-400/20 group-hover/file:border-emerald-500/30">
-                                            <span class="text-emerald-300 text-[10px] font-bold uppercase">
-                                                {{ $file->file_extension }}
-                                            </span>
-                                        </div>
-                                        <div class="min-w-0 flex-1">
-                                            <p class="text-xs text-white font-medium truncate group-hover/file:text-emerald-300 transition-colors">
-                                                {{ $file->file_name }}
-                                            </p>
-                                            <p class="text-[10px] text-gray-500">
-                                                {{ number_format($file->file_size / 1024, 1) }} KB
-                                            </p>
-                                        </div>
-                                        <svg class="w-3.5 h-3.5 text-emerald-400 opacity-0 group-hover/file:opacity-100 transition-opacity flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                        </svg>
+                            <div class="ms-dot"></div>
+                            <div class="ms-card">
+                                <h3 class="ms-title">{{ $schedule['title'] }}</h3>
+                                @if($schedule['html'])
+                                {{-- Đã lọc qua HtmlSanitizer trong EventScreenService --}}
+                                <div class="ms-rich">{!! $schedule['html'] !!}</div>
+                                @endif
+                                @if(count($schedule['files']))
+                                <div class="ms-files">
+                                    @foreach($schedule['files'] as $file)
+                                    @if($file['locked'])
+                                    <span class="ms-file ms-file-locked" title="Tài liệu trả phí">
+                                        <span class="ms-ext">{{ $file['ext'] }}</span>
+                                        <span class="ms-file-name">{{ $file['name'] }}</span>
+                                        <span class="ms-file-meta">🔒</span>
+                                    </span>
+                                    @elseif($file['slide'] !== null)
+                                    <button type="button" class="ms-file js-goto-slide" data-slide="{{ $file['slide'] }}">
+                                        <span class="ms-ext">{{ $file['ext'] }}</span>
+                                        <span class="ms-file-name">{{ $file['name'] }}</span>
+                                        <span class="ms-file-meta">Trình chiếu ▶</span>
+                                    </button>
+                                    @else
+                                    <a class="ms-file" href="{{ $file['url'] }}" target="_blank" rel="noopener">
+                                        <span class="ms-ext">{{ $file['ext'] }}</span>
+                                        <span class="ms-file-name">{{ $file['name'] }}</span>
+                                        <span class="ms-file-meta">{{ $file['size'] }}</span>
                                     </a>
-                                    @endforeach
-
-                                    @if($fileCount > 3)
-                                    <div class="text-center pt-1">
-                                        <span class="text-xs text-indigo-400/60">+{{ $fileCount - 3 }} more files</span>
-                                    </div>
                                     @endif
+                                    @endforeach
                                 </div>
+                                @endif
                             </div>
-                            @endif
-
-                            <!-- Hover indicator -->
-                            <div class="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </div>
-
-                            <!-- Decorative gradient line -->
-                            <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                         </div>
-
                         @empty
-
-                        <!-- Empty State -->
-                        <div class="col-span-full text-center py-20 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-3xl border-2 border-white/10 border-dashed">
-                            <div class="relative inline-block mb-6">
-                                <div class="absolute inset-0 bg-indigo-500/20 blur-2xl rounded-full"></div>
-                                <div class="relative text-7xl">📅</div>
-                            </div>
-                            <h3 class="text-2xl lg:text-3xl font-bold text-white mb-3">
-                                {{ __('admin.events.no_schedule_yet') }}
-                            </h3>
-                            <p class="text-gray-400 text-lg">
-                                {{ __('admin.events.event_schedule_will_be_updated_soon') }}
-                            </p>
+                        <div class="text-center py-20">
+                            <div class="text-7xl mb-6">📅</div>
+                            <h3 class="text-2xl lg:text-3xl font-bold text-white mb-3">{{ __('admin.events.no_schedule_yet') }}</h3>
+                            <p class="text-gray-400 text-lg">{{ __('admin.events.event_schedule_will_be_updated_soon') }}</p>
                         </div>
-
                         @endforelse
-
                     </div>
                 </div>
             </div>
 
-            <!-- Slide 3: Gallery (if images exist) -->
+            <!-- Slide trình chiếu: mỗi tài liệu xem được một slide (src nạp khi tới slide) -->
+            @foreach($screen['presentations'] as $file)
+            <div class="swiper-slide relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-br from-[#0f172a] via-[#111827] to-[#1e1b4b] z-0"></div>
+                <div class="ms-present">
+                    <div class="ms-present-head">
+                        <div class="ms-present-title">
+                            <span class="ms-ext">{{ $file['ext'] }}</span>
+                            <div>
+                                <p class="ms-present-name">{{ $file['name'] }}</p>
+                                <p class="ms-present-sub">{{ $file['schedule'] }}</p>
+                            </div>
+                        </div>
+                        <div class="ms-present-actions">
+                            <button type="button" class="ms-btn js-fullscreen">⛶ Toàn màn hình</button>
+                            <a class="ms-btn" href="{{ $file['url'] }}" target="_blank" rel="noopener" download="{{ $file['name'] }}">Tải xuống</a>
+                        </div>
+                    </div>
+                    <div class="ms-present-body swiper-no-swiping swiper-no-mousewheel js-present" data-kind="{{ $file['kind'] }}" data-src="{{ $file['viewer'] }}">
+                        @if($file['kind'] === 'image')
+                        <img alt="{{ $file['name'] }}">
+                        @elseif($file['kind'] === 'video')
+                        <video controls playsinline></video>
+                        @else
+                        <iframe title="{{ $file['name'] }}" allowfullscreen></iframe>
+                        @endif
+                        <div class="ms-present-loading">Đang tải trình chiếu…</div>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+
+            <!-- Gallery: ảnh sự kiện (nếu có) -->
             @if($event->images && is_array($event->images) && count($event->images) > 0)
 
             @foreach($event->images as $image)
@@ -343,29 +271,6 @@
     </div>
 </div>
 
-{{-- Schedule modal --}}
-<div id="schedule-modal" class="fixed inset-0 z-50 hidden items-center justify-center">
-    <div id="schedule-modal-overlay" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
-    <div class="relative z-10 max-w-3xl w-full mx-6">
-        <div class="bg-[#0b1220] rounded-2xl border border-white/10 p-6 shadow-2xl">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <h3 id="modal-title" class="text-2xl font-bold text-white"></h3>
-                    <p id="modal-time" class="text-sm text-gray-400 mt-1"></p>
-                    <p id="modal-speaker" class="text-sm text-indigo-300 mt-2"></p>
-                </div>
-                <div>
-                    <button id="modal-close" class="text-gray-300 bg-white/5 hover:bg-white/10 px-3 py-2 rounded-md">Close</button>
-                </div>
-            </div>
-
-            <div id="modal-body" class="mt-4 text-gray-200 text-sm leading-relaxed"></div>
-
-            <div id="modal-files" class="mt-4 space-y-2"></div>
-        </div>
-    </div>
-</div>
-
 <style>
     .swiper-pagination-bullet {
         background: white;
@@ -382,83 +287,113 @@
         background: #6366f1;
         /* Indigo 500 */
     }
+
+    /* ---------- Timeline lịch trình ---------- */
+    .ms-schedule { position: relative; z-index: 10; width: 100%; max-width: 72rem; height: 100%; margin: 0 auto; padding: 4rem 5rem 5rem; display: flex; flex-direction: column; justify-content: center; }
+    .ms-timeline { position: relative; max-height: calc(100vh - 260px); overflow-y: auto; padding-right: 1rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
+    .ms-item { display: grid; grid-template-columns: 9.5rem 1.5rem 1fr; gap: 0 1rem; position: relative; padding-bottom: 1.75rem; }
+    .ms-item::before { content: ""; position: absolute; left: calc(9.5rem + 1rem + .75rem - 1px); top: 1.4rem; bottom: 0; width: 2px; background: linear-gradient(to bottom, rgba(129,140,248,.5), rgba(129,140,248,.08)); }
+    .ms-item:last-child::before { display: none; }
+    .ms-time { text-align: right; padding-top: .35rem; }
+    .ms-time-range { display: block; color: #c7d2fe; font-weight: 800; font-size: 1.15rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .ms-time-date { display: block; color: rgba(165,180,252,.6); font-size: .8rem; margin-top: .2rem; }
+    .ms-dot { width: 1rem; height: 1rem; margin: .55rem auto 0; border-radius: 9999px; background: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,.25), 0 0 18px rgba(129,140,248,.7); }
+    .ms-card { background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.1); border-radius: 1.25rem; padding: 1.25rem 1.5rem; min-width: 0; }
+    .ms-title { color: #fff; font-size: 1.35rem; font-weight: 800; line-height: 1.35; }
+
+    /* Nội dung rich text (bảng thời gian / nội dung) */
+    .ms-rich { margin-top: .85rem; color: #d1d5db; font-size: 1rem; line-height: 1.65; }
+    /* CSS của Filament đặt màu chữ tối cho p/td: ép lại màu sáng trên nền tối */
+    .ms-rich p, .ms-rich td, .ms-rich li, .ms-rich span, .ms-rich div { color: #d1d5db; }
+    .ms-rich p { margin: .35rem 0; }
+    .ms-rich p:empty { display: none; }
+    .ms-rich strong, .ms-rich b { color: #fff; font-weight: 700; }
+    .ms-rich em { font-style: italic; }
+    .ms-rich ul { list-style: disc; padding-left: 1.4rem; margin: .4rem 0; }
+    .ms-rich ol { list-style: decimal; padding-left: 1.4rem; margin: .4rem 0; }
+    .ms-rich a { color: #a5b4fc; text-decoration: underline; }
+    .ms-rich h1, .ms-rich h2, .ms-rich h3, .ms-rich h4 { color: #fff; font-weight: 800; margin: .75rem 0 .35rem; }
+    .ms-rich table { width: 100%; border-collapse: separate; border-spacing: 0; margin: .5rem 0; border: 1px solid rgba(255,255,255,.12); border-radius: .85rem; overflow: hidden; }
+    .ms-rich th { background: rgba(99,102,241,.22); color: #e0e7ff; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .04em; font-size: .8rem; }
+    .ms-rich th, .ms-rich td { padding: .65rem .9rem; vertical-align: top; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .ms-rich tr:last-child td { border-bottom: 0; }
+    .ms-rich tr:nth-child(even) td { background: rgba(255,255,255,.025); }
+    .ms-rich td:first-child { white-space: nowrap; color: #c7d2fe; font-variant-numeric: tabular-nums; width: 1%; }
+    .ms-rich td p, .ms-rich th p { margin: 0; }
+
+    /* Chip tài liệu */
+    .ms-files { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .ms-file { display: inline-flex; align-items: center; gap: .6rem; max-width: 100%; padding: .5rem .75rem; border-radius: .75rem; background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.25); color: #fff; font-size: .9rem; cursor: pointer; transition: background .2s, border-color .2s; }
+    .ms-file:hover { background: rgba(16,185,129,.18); border-color: rgba(16,185,129,.5); }
+    .ms-file-locked { cursor: default; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); color: #9ca3af; }
+    .ms-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 26rem; }
+    .ms-file-meta { color: #6ee7b7; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+    .ms-ext { flex-shrink: 0; padding: .2rem .45rem; border-radius: .4rem; background: rgba(16,185,129,.2); color: #6ee7b7; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
+
+    /* ---------- Slide trình chiếu ---------- */
+    .ms-present { position: relative; z-index: 10; height: 100%; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem 5rem 4.5rem; }
+    .ms-present-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .ms-present-title { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+    .ms-present-name { color: #fff; font-size: 1.25rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-present-sub { color: rgba(199,210,254,.7); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-present-actions { display: flex; gap: .6rem; flex-shrink: 0; }
+    .ms-btn { padding: .55rem 1rem; border-radius: .75rem; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: #e5e7eb; font-size: .9rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .ms-btn:hover { background: rgba(255,255,255,.16); color: #fff; }
+    .ms-present-body { position: relative; flex: 1; min-height: 0; border-radius: 1rem; overflow: hidden; background: #0b1220; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 25px 50px -12px rgba(0,0,0,.6); }
+    .ms-present-body iframe, .ms-present-body img, .ms-present-body video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; background: #0b1220; }
+    .ms-present-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9ca3af; pointer-events: none; }
+    .ms-present-body.is-loaded .ms-present-loading { display: none; }
+    .ms-present-body:fullscreen { border-radius: 0; border: 0; }
+
+    @media (max-width: 1023px) {
+        .ms-schedule { padding: 3rem 1rem 4.5rem; }
+        .ms-item { grid-template-columns: 1fr; }
+        .ms-item::before, .ms-dot { display: none; }
+        .ms-time { text-align: left; padding: 0 0 .4rem; }
+        .ms-present { padding: 1rem 1rem 4rem; }
+        .ms-present-head { flex-direction: column; align-items: flex-start; }
+    }
 </style>
 
 <script>
-    (function() {
-        // Modal helpers
-        const modal = document.getElementById('schedule-modal');
-        const overlay = document.getElementById('schedule-modal-overlay');
-        const closeBtn = document.getElementById('modal-close');
-        const titleEl = document.getElementById('modal-title');
-        const timeEl = document.getElementById('modal-time');
-        const speakerEl = document.getElementById('modal-speaker');
-        const bodyEl = document.getElementById('modal-body');
-        const filesEl = document.getElementById('modal-files');
+    // Chạy sau khi screen.js (module, defer) đã tạo Swiper trên .eventSwiper
+    document.addEventListener('DOMContentLoaded', function() {
+        const swiperEl = document.querySelector('.eventSwiper');
+        const swiper = swiperEl && swiperEl.swiper;
 
-        function openModal(payload) {
-            titleEl.textContent = payload.title || '';
-            timeEl.textContent = (payload.start_time ? payload.start_time : '') + (payload.end_time ? (' — ' + payload.end_time) : '');
-            speakerEl.textContent = payload.speaker ? ('Speaker: ' + payload.speaker) : '';
-            // Convert plain description with newlines to paragraphs
-            bodyEl.innerHTML = payload.description ? ('<div>' + payload.description.replace(/\n/g, '<br/>') + '</div>') : '<div class="text-gray-400">No description</div>';
-
-            // files
-            filesEl.innerHTML = '';
-            if (payload.files && payload.files.length) {
-                payload.files.forEach(function(f) {
-                    const a = document.createElement('a');
-                    a.href = f.path;
-                    a.download = f.name;
-                    a.className = 'inline-flex items-center gap-2 px-3 py-2 rounded bg-white/5 hover:bg-emerald-500/10 border border-white/5 text-sm';
-                    a.innerHTML = '<strong class="mr-2 text-emerald-300 text-xs uppercase">' + (f.ext || '') + '</strong><span class="truncate">' + f.name + '</span>';
-                    filesEl.appendChild(a);
-                });
-            }
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            // trap focus, simple approach
-            closeBtn.focus();
+        // Nạp tài liệu khi slide được mở (tránh tải mọi file ngay khi vào trang)
+        function loadPresentation(slide) {
+            const box = slide && slide.querySelector('.js-present');
+            if (!box || box.dataset.loaded) return;
+            box.dataset.loaded = '1';
+            const media = box.querySelector('iframe, img, video');
+            const done = function() { box.classList.add('is-loaded'); };
+            media.addEventListener('load', done);
+            media.addEventListener('loadeddata', done);
+            media.src = box.dataset.src;
         }
 
-        function closeModal() {
-            modal.classList.remove('flex');
-            modal.classList.add('hidden');
-            titleEl.textContent = '';
-            timeEl.textContent = '';
-            speakerEl.textContent = '';
-            bodyEl.innerHTML = '';
-            filesEl.innerHTML = '';
-        }
-
-        // Attach click handlers to schedule cards
-        document.querySelectorAll('.js-schedule-card').forEach(function(el) {
-            el.addEventListener('click', function() {
-                try {
-                    const payload = JSON.parse(el.getAttribute('data-schedule') || '{}');
-                    openModal(payload);
-                } catch (e) {
-                    console.error('Invalid schedule payload', e);
-                }
+        if (swiper) {
+            swiper.on('slideChange', function() {
+                loadPresentation(swiper.slides[swiper.activeIndex]);
             });
-            // allow keyboard "Enter" to open
-            el.addEventListener('keydown', function(ev) {
-                if (ev.key === 'Enter' || ev.key === ' ') {
-                    ev.preventDefault();
-                    el.click();
-                }
+            loadPresentation(swiper.slides[swiper.activeIndex]);
+        }
+
+        document.querySelectorAll('.js-goto-slide').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (swiper) swiper.slideTo(parseInt(btn.dataset.slide, 10));
             });
         });
 
-        // Close handlers
-        closeBtn.addEventListener('click', closeModal);
-        overlay.addEventListener('click', closeModal);
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-                closeModal();
-            }
+        document.querySelectorAll('.js-fullscreen').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const box = btn.closest('.ms-present').querySelector('.js-present');
+                loadPresentation(btn.closest('.swiper-slide'));
+                if (box.requestFullscreen) box.requestFullscreen();
+                else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+            });
         });
-    })();
+    });
 </script>
 @endsection

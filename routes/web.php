@@ -28,6 +28,10 @@ Route::post('/survey/{idcode}', [EventPollController::class, 'submit'])->name('e
 
 Route::get('/signup', SignupOrganizer::class)->name('signup');
 Route::get('/event-screen/{id}', [EventController::class, 'eventScreen'])->name('event.screen');
+// File tài liệu cho màn hình trình chiếu: link có chữ ký + hạn dùng (tạo trong EventScreenService)
+Route::get('/event-screen/{id}/file/{file}/{name}', [EventController::class, 'eventScreenFile'])
+    ->middleware('signed:relative')
+    ->name('event.screen.file');
 
 Route::middleware(['auth:web'])->prefix('/event-game')->group(function () {
     Route::get('/gifts/{gameId}', [GameEventController::class, 'getGiftsEventGame']);

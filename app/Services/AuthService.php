@@ -583,7 +583,13 @@ class AuthService
                 ->where('event_id', $data['event_id'])
                 ->first();
 
-            if (!$history && !($event->free_to_join ?? false)) {
+            // Bản ghi "đã xem" (SEENED) hoặc vé đã hủy không phải vé tham dự
+            $hasTicket = $history && in_array((int) $history->status, [
+                EventUserHistoryStatus::BOOKED->value,
+                EventUserHistoryStatus::PARTICIPATED->value,
+            ], true);
+
+            if (!$hasTicket && !($event->free_to_join ?? false)) {
                 return [
                     'status' => false,
                     'title' => __('event.messages.ticket_not_found_title'),
@@ -599,13 +605,14 @@ class AuthService
                 $history = EventUserHistory::create([
                     'user_id' => $user->id,
                     'event_id' => $data['event_id'],
-                    'ticket_code' => strtoupper(substr(md5($user->id . '-' . $data['event_id'] . '-' . microtime(true)), 0, 8)),
+                    'ticket_code' => $this->newTicketCode(),
                     'status' => EventUserHistoryStatus::PARTICIPATED->value,
                 ]);
             } else {
-                // Cập nhật trạng thái check-in
+                // Cập nhật trạng thái check-in (bản ghi tạo khi xem sự kiện trên app chưa có mã vé)
                 $history->update([
                     'status' => EventUserHistoryStatus::PARTICIPATED->value,
+                    'ticket_code' => $history->ticket_code ?: $this->newTicketCode(),
                 ]);
             }
 
@@ -700,7 +707,9 @@ class AuthService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $seat) {
+                // Chỉ báo hết ghế khi sự kiện có chia khu vực ghế;
+                // sự kiện không có khu vực ghế thì cấp vé không kèm ghế
+                if (! $seat && $event->areas()->exists()) {
                     DB::rollBack();
                     return [
                         'status'  => false,
@@ -709,29 +718,29 @@ class AuthService
                     ];
                 }
 
-                // Tạo ticket code mới
-                do {
-                    $ticketCode = 'TICKET-' . Helper::getTimestampAsId();
-                } while (EventUserHistory::where('ticket_code', $ticketCode)->exists());
-
-                // Tạo vé mới và GÁN GHẾ MỚI
                 EventUserHistory::query()->create([
                     'event_id'      => $event->id,
                     'user_id'       => $user->id,
                     'status'        => $status,
-                    'event_seat_id' => $seat->id, // Gán ghế mới
-                    'ticket_code'   => $ticketCode,
+                    'event_seat_id' => $seat?->id,
+                    'ticket_code'   => $this->newTicketCode(),
                 ]);
 
-                $seatWasUpdated = true;
-
-                // Cập nhật ghế
-                $seat->update([
-                    'user_id' => $user->id,
-                    'status'  => EventSeatStatus::BOOKED->value,
-                ]);
+                if ($seat) {
+                    $seatWasUpdated = true;
+                    $seat->update([
+                        'user_id' => $user->id,
+                        'status'  => EventSeatStatus::BOOKED->value,
+                    ]);
+                }
             } else {
-                $history->update(['status' => $status]);
+                // Bản ghi tạo khi xem sự kiện trên app (SEENED) chưa có mã vé; không hạ vé đã check-in xuống "đã đặt"
+                $history->update([
+                    'status' => (int) $history->status === EventUserHistoryStatus::PARTICIPATED->value
+                        ? EventUserHistoryStatus::PARTICIPATED->value
+                        : $status,
+                    'ticket_code' => $history->ticket_code ?: $this->newTicketCode(),
+                ]);
             }
 
             DB::commit();
@@ -934,6 +943,15 @@ class AuthService
         ];
     }
 
+    private function newTicketCode(): string
+    {
+        do {
+            $ticketCode = 'TICKET-' . Helper::getTimestampAsId();
+        } while (EventUserHistory::query()->where('ticket_code', $ticketCode)->exists());
+
+        return $ticketCode;
+    }
+
     private function generateFinalMessage(bool $isNewUser, bool $isNewTicket, bool $seatWasUpdated): array
     {
         if ($isNewUser) {
@@ -943,7 +961,7 @@ class AuthService
             ];
         }
 
-        if ($isNewTicket && $seatWasUpdated) {
+        if ($isNewTicket) {
             return [
                 'title' => __('event.messages.ticket_granted_title'),
                 'message' => __('event.messages.existing_user_new_ticket_message'),

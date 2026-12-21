@@ -18,17 +18,36 @@ class EventUserHistoryService
     public function createTicket(Event $event, int $userId, int $seatId): array
     {
         try {
-            do {
-                $ticketCode = 'TICKET-' . Helper::getTimestampAsId();
-            } while (EventUserHistory::where('ticket_code', $ticketCode)->exists());
+            // Người dùng đã có bản ghi với sự kiện (đã xem / đã đặt trên app / đã check-in):
+            // cập nhật bản ghi đó thay vì tạo vé thứ hai, nếu không check-in sẽ đọc nhầm vé cũ không có ghế
+            $ticket = EventUserHistory::query()
+                ->where('event_id', $event->id)
+                ->where('user_id', $userId)
+                ->first();
 
-            $ticket = EventUserHistory::create([
-                'event_id'      => $event->id,
-                'event_seat_id' => $seatId,
-                'user_id'       => $userId,
-                'ticket_code'   => $ticketCode,
-                'status'        => EventUserHistoryStatus::BOOKED->value,
+            if ($ticket?->event_seat_id && (string) $ticket->event_seat_id !== (string) $seatId) {
+                // Trả lại ghế cũ khi chuyển người dùng sang ghế khác
+                EventSeat::query()
+                    ->whereKey($ticket->event_seat_id)
+                    ->where('user_id', $userId)
+                    ->update(['user_id' => null, 'status' => EventSeatStatus::AVAILABLE->value]);
+            }
+
+            $ticket ??= new EventUserHistory([
+                'event_id' => $event->id,
+                'user_id'  => $userId,
             ]);
+            $ticket->event_seat_id = $seatId;
+            if ((int) $ticket->status !== EventUserHistoryStatus::PARTICIPATED->value) {
+                $ticket->status = EventUserHistoryStatus::BOOKED->value;
+            }
+            if (empty($ticket->ticket_code)) {
+                do {
+                    $ticketCode = 'TICKET-' . Helper::getTimestampAsId();
+                } while (EventUserHistory::where('ticket_code', $ticketCode)->exists());
+                $ticket->ticket_code = $ticketCode;
+            }
+            $ticket->save();
 
             return ['status' => true, 'data' => $ticket];
         } catch (\Exception $e) {
@@ -87,6 +106,9 @@ class EventUserHistoryService
                 ];
             }
 
+            // Sự kiện không chia khu vực ghế: cấp vé không kèm ghế
+            $hasSeating = $event->areas()->exists();
+
             $user = User::query()->find($userId);
             $hasMembershipPermission = $user->activeMemberships()->get()->first(fn($m) => $m->allowChooseSeat()) !== null;
 
@@ -98,7 +120,9 @@ class EventUserHistoryService
             // Allow if has membership OR selecting a free seat
             $canChooseSeat = $hasMembershipPermission || ($seat && $seat->area?->price <= 0);
 
-            if ($canChooseSeat) {
+            if (!$hasSeating && empty($data['event_seat_id'])) {
+                $data['event_seat_id'] = null;
+            } elseif ($canChooseSeat) {
                 if (empty($data['event_seat_id'])) {
                     return [
                         'status' => false,
