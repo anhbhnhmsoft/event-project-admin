@@ -569,6 +569,13 @@ class AuthService
 
             // Kiểm tra trạng thái sự kiện
             $event = Event::find($data['event_id']);
+            if ($event && (int) $event->status === EventStatus::CLOSED->value) {
+                return [
+                    'status' => false,
+                    'title' => __('event.messages.event_closed_title'),
+                    'message' => __('event.messages.event_closed_message'),
+                ];
+            }
             if (!$event || $event->status !== EventStatus::ACTIVE->value) {
                 return [
                     'status' => false,
@@ -682,6 +689,15 @@ class AuthService
 
             // Lấy event
             $event = Event::query()->findOrFail($data['event_id']);
+
+            if ((int) $event->status === EventStatus::CLOSED->value) {
+                DB::rollBack();
+                return [
+                    'status'  => false,
+                    'title'   => __('event.messages.event_closed_title'),
+                    'message' => __('event.messages.event_closed_message'),
+                ];
+            }
 
             // Lấy vé cũ (history)
             $history = EventUserHistory::query()

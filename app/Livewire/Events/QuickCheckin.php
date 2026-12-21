@@ -8,6 +8,7 @@ use App\Services\AuthService;
 use App\Utils\Constants\EventStatus;
 use Exception;
 use Illuminate\Support\Facades\Crypt;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -34,6 +35,9 @@ class QuickCheckin extends Component
 
     #[Url]
     public $token = '';
+
+    #[Locked]
+    public bool $eventClosed = false;
 
     protected function rules()
     {
@@ -99,9 +103,8 @@ class QuickCheckin extends Component
                 $this->event = ($eventResult['event'])->toArray();
                 $this->organizer = ($organizerResult['organizer'])->toArray();
 
-                if ($this->event['status'] == EventStatus::CLOSED->value) {
-                    throw new Exception(__(''));
-                }
+                // Sự kiện đã kết thúc: hiện thông báo trên trang thay vì lỗi 419 "Page Expired"
+                $this->eventClosed = $this->event['status'] == EventStatus::CLOSED->value;
             } catch (Exception $e) {
                 abort(419, $e->getMessage());
             }

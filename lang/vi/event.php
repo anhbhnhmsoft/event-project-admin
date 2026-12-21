@@ -119,6 +119,8 @@ return [
         'account_wrong_organizer_message' => 'Email hoặc số điện thoại này đã đăng ký ở tổ chức khác. Vui lòng dùng tài khoản thuộc đúng tổ chức sự kiện hoặc đăng ký mới.',
         'ticket_not_found_title' => 'Không tìm thấy vé',
         'ticket_not_found_message' => 'Bạn chưa đăng ký tham gia sự kiện này. Vui lòng đăng ký trước khi check-in.',
+        'event_closed_title' => 'Sự kiện đã kết thúc',
+        'event_closed_message' => 'Sự kiện này đã kết thúc nên không thể check-in hoặc đăng ký nữa. Vui lòng liên hệ ban tổ chức nếu cần hỗ trợ.',
         'event_not_started_title' => 'Sự kiện chưa bắt đầu',
         'event_not_started_message' => 'Sự kiện chưa bắt đầu. Vui lòng quay lại khi sự kiện đã mở.',
         'checkin_failed_title' => 'Lỗi hệ thống',

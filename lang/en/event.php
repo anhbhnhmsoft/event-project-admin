@@ -125,6 +125,8 @@ return [
         'account_wrong_organizer_message' => 'This email or phone number is registered under another organization. Please use an account belonging to this event\'s organization or register a new one.',
         'ticket_not_found_title' => 'Ticket Not Found',
         'ticket_not_found_message' => 'You have not registered for this event. Please register before checking in.',
+        'event_closed_title' => 'This event has ended',
+        'event_closed_message' => 'This event has ended, so check-in and registration are closed. Please contact the organizer if you need help.',
         'event_not_started_title' => 'Event Not Started',
         'event_not_started_message' => 'The event has not started yet. Please come back when the event is open.',
         'checkin_failed_title' => 'System Error',

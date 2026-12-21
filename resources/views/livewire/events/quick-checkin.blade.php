@@ -74,7 +74,20 @@
             </div>
             @endif
 
-            @if (!$resultStatus)
+            @if ($eventClosed)
+            {{-- Sự kiện đã kết thúc: báo rõ thay vì trang lỗi 419 --}}
+            <div class="mt-4 p-4 bg-red-50 border-l-4 border-red-500 rounded-lg">
+                <div class="flex items-start">
+                    <svg class="w-6 h-6 text-red-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <div>
+                        <h3 class="text-sm font-bold text-red-800">{{ __('event.messages.event_closed_title', [], $lang) }}</h3>
+                        <p class="text-sm text-red-700 mt-1">{{ __('event.messages.event_closed_message', [], $lang) }}</p>
+                    </div>
+                </div>
+            </div>
+            @elseif (!$resultStatus)
             <form wire:submit.prevent="checkin" class="space-y-4 sm:space-y-5 lg:space-y-6">
                 <div class="space-y-2">
                     <label class="block text-sm font-medium text-gray-700">
