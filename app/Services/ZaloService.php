@@ -338,20 +338,22 @@ class ZaloService
      * @param string $state
      * @return string
      */
-    public function getAuthorizationUrl(string $callbackUrl, string $state = '', int $organizerId = 1): string
+    public function getAuthorizationUrl(string $callbackUrl, string $state = '', int $organizerId = 1, ?string $codeChallenge = null): string
     {
         $config = $this->configService->getZaloConfig($organizerId);
         if (!$config) {
             throw new \RuntimeException("Zalo config not found for organizer {$organizerId}");
         }
 
-        $queryParams = http_build_query([
+        $queryParams = http_build_query(array_filter([
             'app_id' => $config['app_id'],
             'redirect_uri' => $callbackUrl,
+            'code_challenge' => $codeChallenge,
             'state' => $state,
-        ]);
+        ]));
 
-        return "https://oauth.zaloapp.com/oa/permission?{$queryParams}";
+        // Endpoint cũ https://oauth.zaloapp.com/oa/permission đã ngừng (chỉ redirect về developers.zalo.me)
+        return "https://oauth.zaloapp.com/v4/oa/permission?{$queryParams}";
     }
 
     /**
@@ -360,7 +362,7 @@ class ZaloService
      * @param string $code
      * @return array
      */
-    public function getAccessTokenFromCode(string $code, int $organizerId = 1): array
+    public function getAccessTokenFromCode(string $code, int $organizerId = 1, ?string $codeVerifier = null): array
     {
         try {
             $config = $this->configService->getZaloConfig($organizerId);
@@ -368,11 +370,12 @@ class ZaloService
             $response = Http::withHeaders([
                 'secret_key' => $config['app_secret'],
                 'Content-Type' => 'application/x-www-form-urlencoded',
-            ])->asForm()->post(ZaloEndPointExtends::API_OA_ACCESS_TOKEN, [ // Endpoint for access token is same base, but let's verify if ZaloEndPointExtends has it. Actually API_REFRESH_TOKEN is https://oauth.zaloapp.com/v4/access_token which is correct for both.
+            ])->asForm()->post(ZaloEndPointExtends::API_OA_ACCESS_TOKEN, array_filter([
                 'app_id' => $config['app_id'],
                 'grant_type' => 'authorization_code',
                 'code' => $code,
-            ]);
+                'code_verifier' => $codeVerifier,
+            ]));
 
             $data = $response->json();
             if (isset($data['error']) && $data['error'] !== 0) {
